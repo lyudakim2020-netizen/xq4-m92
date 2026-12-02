@@ -198,23 +198,31 @@
       d.totals.forEach(function (t) { L.push((t[2] ? t[0].toUpperCase() : t[0]) + ": " + money(t[1])); });
       return L.join("\n");
     }
-    function r2l(v) { return fin(v) ? Math.round(v * 100) / 100 : ""; }
-    function docRows(d, o) {
-      var A = [[d.title], [d.meta.join(", ")], []];
-      if (o.prices) {
-        A.push(["Позиция", "Кол-во", "Цена, ₽", "Сумма, ₽"]);
-        d.lines.forEach(function (l) { A.push([l.name, l.qty, fin(l.price) ? r2l(l.price) : "", r2l(l.sum)]); });
-      } else {
-        A.push(["В стоимость входит"]);
-        d.lines.forEach(function (l) { A.push([l.plain]); });
+    function exportModel() {
+      syncMods();
+      const c = calc(), d = buildDoc(c, { prices: S.showPrices, menu: false });
+      const batchMode = !!c.pk?.batchPlan, sections = [];
+      if (S.showMenu && S.tb) {
+        for (const row of S.tb.rows) {
+          if (row.removed || !row.dish) continue;
+          const name = batchMode ? menuBatchTitle(row) + " — " + row.sec : row.sec;
+          let section = sections.find(group => group.name === name);
+          if (!section) { section = { name, rows: [] }; sections.push(section); }
+          const dish = dishById(row.dish), guests = menuRowGuests(row, c.G);
+          const qty = batchMode ? (dish?.unit === "шт" ? fm(row.pcs * guests) + " шт" :
+            fm(row.g * guests / 1000, 2) + (dish?.unit === "л" ? " л" : " кг")) : amtOf(row.dish, row.g, row.pcs);
+          section.rows.push({ name: row.title, qty });
+        }
       }
-      if (d.groups.length) {
-        A.push([], [d.menuTitle]);
-        d.groups.forEach(function (g) { A.push([g.sec]); g.items.forEach(function (x) { A.push(["   " + x]); }); });
-      }
-      A.push([]);
-      d.totals.forEach(function (t) { A.push([t[0], "", "", r2l(t[1])]); });
-      return A;
+      return {
+        title: TPL[S.tpl].name, client: S.client, date: c.dt ? fmtD(c.dt) : "не указана",
+        hall: HALLS[S.hall], guests: c.G, per: c.P, showAmounts: S.showPrices, showUnitPrice: true,
+        menuTitle: d.menuTitle, quantityTitle: batchMode ? "Всего на стол" : "Выход на человека",
+        sections, extrasTitle: "Что входит в смету",
+        extras: d.lines.length ? [{ rows: d.lines.map(l => ({ name: l.name, qty: l.qty, price: l.price, amount: l.sum })) }] : [],
+        summary: d.totals.map(([label, value, total]) => ({ label, value, total })),
+        filename: fileSafe("Смета — " + (S.client || TPL[S.tpl].name) + " — " + (S.date || today()))
+      };
     }
 
     /* ---------- разметка вкладки ---------- */
@@ -313,7 +321,7 @@ body.tab-tk .mbar{display:none!important}
 <label class="switch" for="tkShowPrices"><input type="checkbox" id="tkShowPrices"> Показывать гостю цены услуг</label>
 <label class="switch" for="tkShowMenu"><input type="checkbox" id="tkShowMenu"> Показывать состав меню (блюда и граммовка)</label>
 <p class="note" id="tkPriceState"></p>
-<div class="row"><button type="button" class="pri" id="tkPrint">Печать / PDF</button><button type="button" id="tkCopy">Скопировать</button><button type="button" id="tkXls">В Excel</button></div>
+<div class="row"><button type="button" class="pri" id="tkPdf">Скачать PDF</button><button type="button" id="tkXls">Скачать Excel</button><button type="button" id="tkPrint">Печать</button><button type="button" id="tkCopy">Скопировать</button></div>
 </div>
 </aside>
 </section>`);
@@ -689,21 +697,14 @@ body.tab-tk .mbar{display:none!important}
     }
     $("tkKitPrint").addEventListener("click",function(){outputKitchen(false);});
     $("tkKitDownload").addEventListener("click",function(){outputKitchen(true);});
-    $("tkPrint").addEventListener("click", function () { var x = docNow(); $("printArea").innerHTML = docHTML(x.d, x.o); window.print(); });
+    $("tkPrint").addEventListener("click", () => rzExport.printDoc(exportModel(), false));
+    $("tkPdf").addEventListener("click", () => rzExport.savePdf(exportModel(), false));
     $("tkCopy").addEventListener("click", function () {
       var x = docNow(), t = docText(x.d, x.o);
       var fb = function () { var ta = document.createElement("textarea"); ta.value = t; document.body.appendChild(ta); ta.select(); try { document.execCommand("copy"); toast("Смета скопирована"); } catch (e) { toast("Не удалось скопировать"); } ta.remove(); };
       if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(t).then(function () { toast("Смета скопирована"); }, fb); else fb();
     });
-    $("tkXls").addEventListener("click", function () {
-      var x = docNow();
-      loadXLSX(function () {
-        var wb = XLSX.utils.book_new();
-        XLSX.utils.book_append_sheet(wb, xSheet(docRows(x.d, x.o), [52, 14, 16, 18]), "Смета");
-        XLSX.writeFile(wb, "Смета_" + fileSafe(S.client || TPL[S.tpl].name) + "_" + (S.date || today()) + ".xlsx");
-        toast("Смета сохранена в Excel");
-      });
-    });
+    $("tkXls").addEventListener("click", () => rzExport.excel(exportModel()));
 
     /* ---------- вкладка в общей навигации ---------- */
     var _show = showTab;

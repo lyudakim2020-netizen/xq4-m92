@@ -7,6 +7,7 @@
   const count=(v,u)=>fin(num(v))?fm(num(v),num(v)%1?2:0)+" "+u:"—";
   const titleCase=s=>String(s||"").replace(/^./,c=>c.toUpperCase());
   function model(kind) {
+    if (typeof kind === "object") return kind;
     const fur=kind==="fur", s=fur?FS:B, c=fur?furCalc():calc();
     c.dt=c.dt||parseD(s.date);
     const rows=fur?s.rows:B.rows.filter(r=>!r.removed);
@@ -34,7 +35,7 @@
     return {kind,batchMode,quantityTitle:batchMode?"Всего на стол\n(кг / л / шт.)":"Выход на человека\n(г / мл / шт.)",title:fur?"Фуршетное меню":"Банкетное меню",client:s.client||"",date:s.date?fmtD(parseD(s.date)):"не указана",guests:c.G,sections,extras,summary,per,c,state:s,
       filename:safe((fur?"Фуршет":"Банкет")+(s.client?" — "+s.client:"")+(s.date?" — "+s.date:""))||"Смета"};
   }
-  function headerHtml(m,internal) {return `<div class="estimate-head"><div><h1>${esc(internal?"Расчёт для нас":m.title)}</h1>${m.client?`<p>${esc(m.client)}</p>`:""}</div><div class="estimate-logo">RizzW<small>БАНКЕТНЫЙ ЗАЛ</small></div></div><div class="estimate-meta"><span>Дата мероприятия: <b>${esc(m.date)}</b></span><span>Гостей: <b>${fm(m.guests)}</b></span></div>`;}
+  function headerHtml(m,internal) {return `<div class="estimate-head"><div><h1>${esc(internal?"Расчёт для нас":m.title)}</h1>${m.client?`<p>${esc(m.client)}</p>`:""}</div><div class="estimate-logo">RizzW<small>БАНКЕТНЫЙ ЗАЛ</small></div></div><div class="estimate-meta"><span>Дата мероприятия: <b>${esc(m.date)}</b></span>${m.hall?`<span>${esc(m.hall)}</span>`:""}<span>Гостей: <b>${fm(m.guests)}</b></span></div>`;}
   function internalRows(m) {
     const c=m.c,fur=m.kind==="fur",G=c.G;
     const food=fur?(c.C-suppliesCost(FS))*G:c.foodOnlyCost;
@@ -58,14 +59,17 @@
   }
   function documentHtml(m,internal) {
     const menu=m.sections.map(g=>`<tbody><tr class="section"><th colspan="2">${esc(g.name)}</th></tr>${g.rows.map(r=>`<tr><td>${esc(r.name)}</td><td class="qty">${esc(r.qty)}</td></tr>`).join("")}</tbody>`).join("");
-    const extras=m.extras.map(g=>`<tbody><tr class="section"><th colspan="3">${esc(g.name)}</th></tr>${g.rows.map(r=>`<tr><td>${esc(r.name)}</td><td class="qty">${esc(r.qty)}</td><td class="amount">${money(r.amount)}</td></tr>`).join("")}</tbody>`).join("");
+    const showAmounts=m.showAmounts!==false, unitPrice=showAmounts && m.showUnitPrice, columns=unitPrice?4:showAmounts?3:2;
+    const extras=m.extras.map(g=>`<tbody>${g.name?`<tr class="section"><th colspan="${columns}">${esc(g.name)}</th></tr>`:""}${g.rows.map(r=>`<tr><td>${esc(r.name)}</td><td class="qty">${esc(r.qty)}</td>${unitPrice?`<td class="amount">${money(r.price)}</td>`:""}${showAmounts?`<td class="amount">${money(r.amount)}</td>`:""}</tr>`).join("")}</tbody>`).join("");
     const totals=`<table class="estimate-totals"><tbody>${m.summary.map(r=>`<tr class="${r.total?"grand":""}"><td>${esc(r.label)}</td><td class="amount">${money(r.value)}</td></tr>`).join("")}</tbody></table>`;
     let html=headerHtml(m,internal);
     if(internal)html+=`<p class="estimate-private">ВНУТРЕННИЙ РАСЧЁТ · НЕ ДЛЯ ГОСТЯ</p><table><thead><tr><th>Позиция</th><th>На гостя, ₽</th><th>Всего, ₽</th></tr></thead><tbody>${internalRows(m).map(r=>r.section?`<tr class="section"><th colspan="3">${esc(r.section)}</th></tr>`:`<tr class="${r.totalRow?"grand":""}"><td>${esc(r.name)}</td><td class="amount">${money(r.per)}</td><td class="amount">${money(r.total)}</td></tr>`).join("")}</tbody></table>`;
-    else {html+=`<div class="estimate-price">Меню на гостя: <b>${money(m.per)}</b></div><h2>1. Меню</h2><table><colgroup><col style="width:77%"><col style="width:23%"></colgroup><thead><tr><th>Наименование блюда</th><th>${esc(m.quantityTitle).replace(/\n/g,"<br>")}</th></tr></thead>${menu}</table>`;
-      if(m.extras.length)html+=`<div class="estimate-break"></div><h2>2. Дополнительные услуги и напитки</h2><table><thead><tr><th>Наименование</th><th>Количество</th><th>Стоимость, ₽</th></tr></thead>${extras}</table>`;
+    else {
+      if(showAmounts && fin(m.per))html+=`<div class="estimate-price">Меню на гостя: <b>${money(m.per)}</b></div>`;
+      if(m.sections.length)html+=`<h2>${esc(m.menuTitle||"1. Меню")}</h2><table><colgroup><col style="width:77%"><col style="width:23%"></colgroup><thead><tr><th>Наименование блюда</th><th>${esc(m.quantityTitle).replace(/\n/g,"<br>")}</th></tr></thead>${menu}</table>`;
+      if(m.extras.length)html+=`${m.sections.length?'<div class="estimate-break"></div>':""}<h2>${esc(m.extrasTitle||"2. Дополнительные услуги и напитки")}</h2><table><thead><tr><th>Наименование</th><th>Количество</th>${unitPrice?"<th>Цена, ₽</th>":""}${showAmounts?"<th>Стоимость, ₽</th>":""}</tr></thead>${extras}</table>`;
       html+=`<h2>Итоговая стоимость</h2>${totals}`;
-      if(m.c.dt)html+=`<p class="estimate-foot">Остаток к оплате до ${fmtD(minusDays(m.c.dt,num(DB.settings.payDays)||0))}.</p>`;
+      if(m.c?.dt)html+=`<p class="estimate-foot">Остаток к оплате до ${fmtD(minusDays(m.c.dt,num(DB.settings.payDays)||0))}.</p>`;
     }
     return `<article class="estimate">${html}</article>`;
   }
@@ -84,20 +88,28 @@
   function pdfDefinition(m,internal) {
     const content=[{columns:[{text:internal?"Расчёт для нас":m.title,fontSize:17,bold:true,width:"*"},{stack:[{text:"RizzW",fontSize:25,bold:true,italics:true,color:"#244D40",alignment:"right"},{text:"БАНКЕТНЫЙ ЗАЛ",fontSize:7,alignment:"right",color:"#244D40"}],width:125}],margin:[0,0,0,14]}];
     if(m.client)content.push({text:m.client,bold:true,margin:[0,0,0,7]});
-    content.push({columns:[{text:"Дата мероприятия: "+m.date},{text:"Гостей: "+fm(m.guests),alignment:"right"}],margin:[0,0,0,8]});
+    content.push({columns:[{text:"Дата мероприятия: "+m.date},...(m.hall?[{text:m.hall,alignment:"center"}]:[]),{text:"Гостей: "+fm(m.guests),alignment:"right"}],margin:[0,0,0,8]});
     if(internal){content.push({text:"ВНУТРЕННИЙ РАСЧЁТ · НЕ ДЛЯ ГОСТЯ",bold:true,color:"#6B342A",margin:[0,0,0,12]});const body=[[pHead("Позиция"),pHead("На гостя, ₽"),pHead("Всего, ₽")]];
       internalRows(m).forEach(r=>body.push(r.section?band(r.section,3):[{text:r.name,bold:!!r.totalRow},{text:money(r.per),alignment:"right",bold:!!r.totalRow},{text:money(r.total),alignment:"right",bold:!!r.totalRow}]));content.push(pdfTable(body,["*",85,95]));
     }else{
-      content.push({text:["Меню на гостя: ",{text:money(m.per),bold:true}],margin:[0,0,0,12]},{text:"1. Меню",bold:true,fontSize:12,margin:[0,0,0,8]});
-      const body=[[pHead("Наименование блюда"),pHead(m.quantityTitle)]];
-      m.sections.forEach(g=>{body.push(band(g.name,2));g.rows.forEach(r=>body.push([r.name,{text:r.qty,alignment:"center"}]));});
-      content.push(pdfTable(body,["*",110]));
-      if(m.extras.length){content.push({text:"2. Дополнительные услуги и напитки",bold:true,fontSize:12,pageBreak:"before",margin:[0,0,0,12]});const extra=[[pHead("Наименование"),pHead("Количество"),pHead("Стоимость, ₽")]];
-        m.extras.forEach(g=>{extra.push(band(g.name,3));g.rows.forEach(r=>extra.push([r.name,{text:r.qty,alignment:"center"},{text:money(r.amount),alignment:"right"}]));});content.push(pdfTable(extra,["*",80,100]));}
+      const showAmounts=m.showAmounts!==false, unitPrice=showAmounts && m.showUnitPrice;
+      if(showAmounts && fin(m.per))content.push({text:["Меню на гостя: ",{text:money(m.per),bold:true}],margin:[0,0,0,12]});
+      if(m.sections.length){
+        content.push({text:m.menuTitle||"1. Меню",bold:true,fontSize:12,margin:[0,0,0,8]});
+        const body=[[pHead("Наименование блюда"),pHead(m.quantityTitle)]];
+        m.sections.forEach(g=>{body.push(band(g.name,2));g.rows.forEach(r=>body.push([r.name,{text:r.qty,alignment:"center"}]));});
+        content.push(pdfTable(body,["*",110]));
+      }
+      if(m.extras.length){
+        content.push({text:m.extrasTitle||"2. Дополнительные услуги и напитки",bold:true,fontSize:12,pageBreak:m.sections.length?"before":undefined,margin:[0,0,0,12]});
+        const extra=[[pHead("Наименование"),pHead("Количество"),...(unitPrice?[pHead("Цена, ₽")]:[]),...(showAmounts?[pHead("Стоимость, ₽")]:[])]];
+        m.extras.forEach(g=>{if(g.name)extra.push(band(g.name,extra[0].length));g.rows.forEach(r=>extra.push([r.name,{text:r.qty,alignment:"center"},...(unitPrice?[{text:money(r.price),alignment:"right"}]:[]),...(showAmounts?[{text:money(r.amount),alignment:"right"}]:[])]));});
+        content.push(pdfTable(extra,unitPrice?["*",65,80,90]:showAmounts?["*",80,100]:["*",110]));
+      }
       content.push({text:"Итоговая стоимость",bold:true,fontSize:12,margin:[0,16,0,8]});
       const totals=m.summary.map(r=>[{text:r.label,bold:!!r.total,fillColor:r.total?"#E7EBE9":null},{text:money(r.value),alignment:"right",bold:!!r.total,fillColor:r.total?"#E7EBE9":null}]);
       content.push({unbreakable:true,stack:[pdfTable(totals,["*",130])]});
-      if(m.c.dt)content.push({text:"Остаток к оплате до "+fmtD(minusDays(m.c.dt,num(DB.settings.payDays)||0))+".",fontSize:9,margin:[0,10,0,0]});
+      if(m.c?.dt)content.push({text:"Остаток к оплате до "+fmtD(minusDays(m.c.dt,num(DB.settings.payDays)||0))+".",fontSize:9,margin:[0,10,0,0]});
     }
     return {pageSize:"A4",pageMargins:[40,36,40,36],defaultStyle:{font:"Roboto",fontSize:10,color:"#17221E"},content,footer:(page,pages)=>({text:"RizzW  ·  "+page+" / "+pages,alignment:"right",fontSize:8,color:"#68756E",margin:[40,8,40,0]}),info:{title:internal?"Внутренний расчёт RizzW":m.title,author:"RizzW"}};
   }
@@ -111,16 +123,31 @@
     function pair(label,value,bold){const r=row([baseCell(label,{font:{name:"Arial",sz:10,bold:!!bold}}),"","","",baseCell(value,{font:{name:"Arial",sz:10,bold:!!bold},alignment:{horizontal:"right",vertical:"center"},numFmt:typeof value==="number"?(label==="Количество гостей"?'#,##0':'#,##0.00 "₽"'):undefined}),""]);merge(r,0,3);merge(r,4,5);return r;}
     const first=row([baseCell(m.title,{font:{name:"Arial",sz:16,bold:true,color:{rgb:INK}}}),"","","",baseCell("RizzW",{font:{name:"Georgia",sz:24,bold:true,italic:true,color:{rgb:"244D40"}},alignment:{horizontal:"right",vertical:"center"}}),""],34);merge(first,0,3);merge(first,4,5);
     if(m.client)wide(m.client,{font:{name:"Arial",sz:11,bold:true}},25);
-    pair("Дата мероприятия",m.date);pair("Количество гостей",m.guests);pair("Меню на одного гостя",m.per);
-    wide("1. Меню",{font:{name:"Arial",sz:12,bold:true}},24);
-    let r=row([baseCell("Наименование блюда"),"","","",baseCell(m.quantityTitle),""],30);merge(r,0,3);merge(r,4,5);
-    const headers=[r],bands=[];
-    m.sections.forEach(g=>{bands.push(wide(g.name,{fill:{fgColor:{rgb:GREY}},font:{name:"Arial",sz:10,bold:true}},18));g.rows.forEach(x=>{const rr=row([baseCell(x.name),"","","",baseCell(x.qty,{alignment:{horizontal:"center",vertical:"center"}}),""],x.name.length>62?30:18);merge(rr,0,3);merge(rr,4,5);});});
-    if(m.extras.length){extrasBreak=wide("2. Дополнительные услуги и напитки",{font:{name:"Arial",sz:12,bold:true}},30);r=row([baseCell("Наименование"),"","","",baseCell("Количество"),baseCell("Стоимость, ₽")],30);merge(r,0,3);headers.push(r);
-      m.extras.forEach(g=>{bands.push(wide(g.name,{fill:{fgColor:{rgb:GREY}},font:{name:"Arial",sz:10,bold:true}},22));g.rows.forEach(x=>{const rr=row([baseCell(x.name),"","","",baseCell(x.qty,{alignment:{horizontal:"center",vertical:"center"}}),baseCell(x.amount,{alignment:{horizontal:"right",vertical:"center"},numFmt:'#,##0.00 "₽"'})],x.name.length>62?34:24);merge(rr,0,3);});});}
+    pair("Дата мероприятия",m.date);if(m.hall)pair("Зал",m.hall);pair("Количество гостей",m.guests);
+    const showAmounts=m.showAmounts!==false,unitPrice=showAmounts && m.showUnitPrice,headers=[],bands=[];
+    const amountCell=value=>baseCell(fin(value)?value:"",{alignment:{horizontal:"right",vertical:"center"},numFmt:'#,##0.00 "₽"'});
+    if(showAmounts && fin(m.per))pair("Меню на одного гостя",m.per);
+    if(m.sections.length){
+      wide(m.menuTitle||"1. Меню",{font:{name:"Arial",sz:12,bold:true}},24);
+      const r=row([baseCell("Наименование блюда"),"","","",baseCell(m.quantityTitle),""],30);merge(r,0,3);merge(r,4,5);headers.push(r);
+      m.sections.forEach(g=>{bands.push(wide(g.name,{fill:{fgColor:{rgb:GREY}},font:{name:"Arial",sz:10,bold:true}},18));g.rows.forEach(x=>{const rr=row([baseCell(x.name),"","","",baseCell(x.qty,{alignment:{horizontal:"center",vertical:"center"}}),""],x.name.length>62?30:18);merge(rr,0,3);merge(rr,4,5);});});
+    }
+    if(m.extras.length){
+      const start=wide(m.extrasTitle||"2. Дополнительные услуги и напитки",{font:{name:"Arial",sz:12,bold:true}},30);
+      if(m.sections.length)extrasBreak=start;
+      const extraRow=(name,qty,price,amount,height)=>{
+        const values=unitPrice?[name,"","",qty,price,amount]:[name,"","","",qty,amount];
+        const r=row(values,height);merge(r,0,unitPrice?2:3);if(!showAmounts)merge(r,4,5);return r;
+      };
+      headers.push(extraRow(baseCell("Наименование"),baseCell("Количество"),baseCell("Цена, ₽"),showAmounts?baseCell("Стоимость, ₽"):"",30));
+      m.extras.forEach(g=>{
+        if(g.name)bands.push(wide(g.name,{fill:{fgColor:{rgb:GREY}},font:{name:"Arial",sz:10,bold:true}},22));
+        g.rows.forEach(x=>extraRow(baseCell(x.name),baseCell(x.qty,{alignment:{horizontal:"center",vertical:"center"}}),amountCell(x.price),showAmounts?amountCell(x.amount):"",x.name.length>62?34:24));
+      });
+    }
     wide("Итоговая стоимость",{font:{name:"Arial",sz:12,bold:true}},30);
     m.summary.forEach(x=>{const rr=pair(x.label,x.value,x.total);if(x.total)bands.push(rr);});
-    if(m.c.dt)wide("Остаток к оплате до "+fmtD(minusDays(m.c.dt,num(DB.settings.payDays)||0))+".",{},24);
+    if(m.c?.dt)wide("Остаток к оплате до "+fmtD(minusDays(m.c.dt,num(DB.settings.payDays)||0))+".",{},24);
     const ws={};rows.forEach((a,ri)=>a.forEach((cell,ci)=>{ws[XLSX.utils.encode_cell({r:ri,c:ci})]=typeof cell==="object"?cell:baseCell(cell);}));
     ws["!ref"]=XLSX.utils.encode_range({s:{r:0,c:0},e:{r:rows.length-1,c:5}});ws["!merges"]=merges;ws["!rows"]=heights;ws["!cols"]=[14,14,14,14,14,18].map(wch=>({wch}));
     headers.forEach(rr=>{for(let c=0;c<6;c++){const cell=ws[XLSX.utils.encode_cell({r:rr,c})];cell.s.fill={fgColor:{rgb:GREY}};cell.s.font={name:"Arial",sz:10,bold:true};cell.s.alignment={horizontal:"center",vertical:"center",wrapText:true};}});
@@ -164,5 +191,5 @@
     $(printId).insertAdjacentHTML("afterend",`<button type="button" id="${kind}DownloadPdf">Скачать PDF</button>`);$(kind+"DownloadPdf").onclick=()=>savePdf(kind,false);
     $(intId).insertAdjacentHTML("afterend",`<button type="button" id="${kind}InternalPdf">PDF для нас</button>`);$(kind+"InternalPdf").onclick=()=>savePdf(kind,true);
   });
-  window.rzExport={model,html:documentHtml,pdfDefinition,pdfReady,savePdf,internalRows,guestSheet};
+  window.rzExport={model,html:documentHtml,pdfDefinition,pdfReady,savePdf,printDoc,excel,internalRows,guestSheet};
 })();
