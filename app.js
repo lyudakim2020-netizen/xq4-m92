@@ -63,6 +63,19 @@ svc: {}, custom: [], svcOn: true, disc: NaN, manual: NaN };
 function rowsFromPkg(p) {
 return p.lines.map(l => ({ sec: l.sec, title: l.title, batch: l.batch, batchLabel: l.batchLabel, servings: l.servings, base: { dish: l.dish, g: l.g, pcs: l.pcs }, dish: l.dish, g: l.g, pcs: l.pcs, removed: false }));
 }
+function updateDecemberSalad(draft) {
+  if (draft.pkg !== "p-december-04") return;
+  const caesar = SEED.packages.find(p => p.id === draft.pkg)?.lines.find(l => l.dish === "d29");
+  if (!caesar) return;
+  for (const row of draft.rows) {
+    if (row.sec !== caesar.sec || row.base?.dish !== "d9") continue;
+    row.base.dish = caesar.dish;
+    if (row.dish === "d9") {
+      row.dish = caesar.dish;
+      row.title = caesar.title;
+    }
+  }
+}
 function exampleBanquet() { // пример: замена горячего у Кости
 const b = newBanquet("p1"); b.client = "Костя (пример)"; b.date = "2026-12-17"; b.guests = 30; b.manual = 300;
 const by = n => (DB.dishes.find(d => d.name === n) || {}).id;
@@ -77,6 +90,7 @@ PUB = JSON.stringify(freshDB());
 // своя копия данных берётся, только если она сделана с этой же опубликованной версии
 DB = s && s.db && Array.isArray(s.db.dishes) && s.db.rev === SEED.rev ? normDB(s.db) : freshDB();
 B = s && s.cur && Array.isArray(s.cur.rows) ? s.cur : exampleBanquet();
+updateDecemberSalad(B);
 }
 let saveT;
 function saveNow() { try { localStorage.setItem(KEY, JSON.stringify({ db: DB, cur: B })); } catch (e) {} }

@@ -508,6 +508,7 @@ body.tab-tk .mbar{display:none!important}
       var p = menuPkg();
       if (!p) { S.tb = null; return null; }
       if (!S.tb || S.tb.pkg !== p.id || !Array.isArray(S.tb.rows)) { S.tb = { pkg: p.id, rows: rowsFromPkg(p) }; S.mods = []; S.rows = S.rows.filter(function (r) { return r.id !== "mods"; }); }
+      updateDecemberSalad(S.tb);
       return S.tb;
     }
     function withB(fn) {
