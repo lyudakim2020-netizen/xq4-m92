@@ -31,7 +31,15 @@ function normDB(d) {
     if (!published) continue;
     const saved = d.packages.find(p => p.id === id);
     if (!saved) d.packages.push(clone(published));
-    else if (id === "p-december-04" && saved.name === "4 декабря") saved.name = published.name;
+    else if (id === "p-december-04") {
+      if (saved.name === "4 декабря") saved.name = published.name;
+      const salad = saved.lines.find(l => l.dish === "d9" && l.sec === "Салаты");
+      const caesar = published.lines.find(l => l.dish === "d29" && l.sec === "Салаты");
+      if (salad && caesar) {
+        salad.dish = caesar.dish;
+        salad.title = caesar.title;
+      }
+    }
   }
   // Заполняем пропуски в сохранённом справочнике, сохраняя цены, введённые вручную.
   for (const id of ["d99", "d100", "d101"]) {
