@@ -385,6 +385,14 @@ try {
 // цены пакетов, которые вы задали сами (вкладка «Пакеты»), не пропадают при обновлении калькулятора
 try {
   var _ov = JSON.parse(localStorage.getItem("rizzw-price-overrides") || "null");
+  var decemberPriceFlag = "rizzw-december-24-price-reset-20261202";
+  if (!localStorage.getItem(decemberPriceFlag)) {
+    if (_ov) {
+      delete _ov["p-december-04"];
+      localStorage.setItem("rizzw-price-overrides", JSON.stringify(_ov));
+    }
+    localStorage.setItem(decemberPriceFlag, "1");
+  }
   if (_ov) window.RIZZW_SEED.packages.forEach(function (p) {
     if (typeof _ov[p.id] === "number" && isFinite(_ov[p.id]) && _ov[p.id] >= 0) {
       p.price = _ov[p.id];

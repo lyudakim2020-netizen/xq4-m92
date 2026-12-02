@@ -33,6 +33,10 @@ function normDB(d) {
     if (!saved) d.packages.push(clone(published));
     else if (id === "p-december-04") {
       if (saved.name === "4 декабря") saved.name = published.name;
+      if (saved.priceRevision !== published.priceRevision) {
+        saved.price = published.price;
+        saved.priceRevision = published.priceRevision;
+      }
       const salad = saved.lines.find(l => l.dish === "d9" && l.sec === "Салаты");
       const caesar = published.lines.find(l => l.dish === "d29" && l.sec === "Салаты");
       if (salad && caesar) {

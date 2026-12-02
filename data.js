@@ -167,7 +167,7 @@ window.RIZZW_SEED={"version":1,"rev":"2026-10-17T16:30:00Z","pricesDate":"2026-1
 {"sec":"Напитки","title":"Кофе черный","dish":"d100","g":200},
 {"sec":"Напитки","title":"Молоко/Лимон/Сахар","dish":"d101","g":55}
 ]},
-{"id":"p-december-04","name":"24 декабря","price":4800,"kind":"package","lines":[
+{"id":"p-december-04","name":"24 декабря","price":5300,"priceRevision":1,"kind":"package","lines":[
 {"sec":"Закуски","title":"Печеный картофель в специях с сельдью","dish":"d3","g":60},
 {"sec":"Закуски","title":"Ростбиф с ореховым соусом и зеленым луком","dish":"d8","g":50},
 {"sec":"Закуски","title":"Сырное плато","dish":"d15","g":60},
