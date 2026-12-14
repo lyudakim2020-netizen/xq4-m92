@@ -25,6 +25,8 @@ function normDB(d) {
   // Новая услуга доступна и в сохранённом справочнике без сброса его ручных цен.
   const tablecloth = SEED.services.find(s => s.id === "s17-tablecloth");
   if (tablecloth && !d.services.some(s => s.id === tablecloth.id)) d.services.push(clone(tablecloth));
+  const olivier = SEED.dishes.find(dish => dish.id === "olivier-ham");
+  if (olivier && !d.dishes.some(dish => dish.id === olivier.id)) d.dishes.push(clone(olivier));
   // Обновляем декабрьские пакеты в сохранённом справочнике, сохраняя их связи со сметами.
   for (const id of ["p-december-12", "p-december-04"]) {
     const published = SEED.packages.find(p => p.id === id);

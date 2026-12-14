@@ -10,7 +10,7 @@
       return d;
     }
     function persist() { try { localStorage.setItem(LS, JSON.stringify(S)); } catch (e) {} }
-    var GRP_SEC = { "Легкие закуски/фуршет": "Закуски" };
+    var GRP_SEC = { "Легкие закуски/фуршет": "Закуски", "Салаты": "Салаты" };
 
     document.head.insertAdjacentHTML("beforeend", "<style>.ctl{max-height:300px;overflow:auto;border:1px solid var(--line);border-radius:8px}.ctl button{display:flex;width:100%;justify-content:space-between;gap:10px;align-items:center;text-align:left;border:0;border-bottom:1px solid var(--line);border-radius:0;background:transparent;padding:8px 10px;font-weight:400}.ctl button:hover{background:var(--sunk)}.ctl .cc{font-size:.78rem;color:var(--muted);white-space:nowrap}.ct-tbl select{font-size:.78rem;padding:2px 4px;margin-top:3px;max-width:100%}.ct-cmp{font-size:.82rem;color:var(--muted);display:grid;gap:2px}</style>");
     document.querySelector('nav.tabs button[data-tab="pkgs"]').insertAdjacentHTML("beforebegin", '<button type="button" role="tab" data-tab="ct" aria-selected="false">Конструктор</button>');
@@ -84,7 +84,7 @@
     function addDish(d) {
       var t = typical(d.id), unitPcs = d.unit === "шт";
       S.rows.push({ id: uid("r"), sec: t ? t.sec : (GRP_SEC[d.group] || "Дополнительно"), title: t ? t.title : clean(d.name), dish: d.id,
-        g: unitPcs ? null : (t && t.g > 0 ? t.g : 100), pcs: unitPcs ? (t && t.pcs > 0 ? t.pcs : 1) : null });
+        g: unitPcs ? null : (t && t.g > 0 ? t.g : d.portionGrams || 100), pcs: unitPcs ? (t && t.pcs > 0 ? t.pcs : 1) : null });
     }
     function stats() {
       var cost = 0, grams = 0, miss = [];
