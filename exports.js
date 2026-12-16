@@ -10,6 +10,7 @@
     if (typeof kind === "object") return kind;
     const fur=kind==="fur", s=fur?FS:B, c=fur?furCalc():calc();
     c.dt=c.dt||parseD(s.date);
+    const buffet=fur||DB.packages.some(p=>p.id===s.pkg&&p.buffet);
     const rows=fur?s.rows:B.rows.filter(r=>!r.removed);
     const sections=[], batchMode=rows.some(r=>r.batch);
     rows.forEach(r=>{
@@ -32,8 +33,8 @@
     const extrasTotal=extras.reduce((a,g)=>a+g.rows.reduce((b,r)=>b+r.amount,0),0);
     if(extrasTotal)summary.push({label:"Напитки отдельно, аренда и услуги",value:extrasTotal});
     summary.push({label:"ИТОГО",value:c.total,total:true},{label:"Предоплата "+fm(num(DB.settings.prepay))+"%",value:c.pre},{label:"Остаток к оплате",value:c.total-c.pre});
-    return {kind,batchMode,quantityTitle:batchMode?"Всего на стол\n(кг / л / шт.)":"Выход на человека\n(г / мл / шт.)",title:fur?"Фуршетное меню":"Банкетное меню",client:s.client||"",date:s.date?fmtD(parseD(s.date)):"не указана",guests:c.G,sections,extras,summary,per,c,state:s,
-      filename:safe((fur?"Фуршет":"Банкет")+(s.client?" — "+s.client:"")+(s.date?" — "+s.date:""))||"Смета"};
+    return {kind,batchMode,quantityTitle:batchMode?"Всего на стол\n(кг / л / шт.)":"Выход на человека\n(г / мл / шт.)",buffet,title:buffet?"Фуршетное меню":"Банкетное меню",client:s.client||"",date:s.date?fmtD(parseD(s.date)):"не указана",guests:c.G,sections,extras,summary,per,c,state:s,
+      filename:safe((buffet?"Фуршет":"Банкет")+(s.client?" — "+s.client:"")+(s.date?" — "+s.date:""))||"Смета"};
   }
   function headerHtml(m,internal) {return `<div class="estimate-head"><div><h1>${esc(internal?"Расчёт для нас":m.title)}</h1>${m.client?`<p>${esc(m.client)}</p>`:""}</div><div class="estimate-logo">RizzW<small>БАНКЕТНЫЙ ЗАЛ</small></div></div><div class="estimate-meta"><span>Дата мероприятия: <b>${esc(m.date)}</b></span>${m.hall?`<span>${esc(m.hall)}</span>`:""}<span>Гостей: <b>${fm(m.guests)}</b></span></div>`;}
   function internalRows(m) {
@@ -66,7 +67,7 @@
     if(internal)html+=`<p class="estimate-private">ВНУТРЕННИЙ РАСЧЁТ · НЕ ДЛЯ ГОСТЯ</p><table><thead><tr><th>Позиция</th><th>На гостя, ₽</th><th>Всего, ₽</th></tr></thead><tbody>${internalRows(m).map(r=>r.section?`<tr class="section"><th colspan="3">${esc(r.section)}</th></tr>`:`<tr class="${r.totalRow?"grand":""}"><td>${esc(r.name)}</td><td class="amount">${money(r.per)}</td><td class="amount">${money(r.total)}</td></tr>`).join("")}</tbody></table>`;
     else {
       if(showAmounts && fin(m.per))html+=`<div class="estimate-price">Меню на гостя: <b>${money(m.per)}</b></div>`;
-      if(m.sections.length)html+=`<h2>${esc(m.menuTitle||"1. Меню")}</h2><table><colgroup><col style="width:77%"><col style="width:23%"></colgroup><thead><tr><th>Наименование блюда</th><th>${esc(m.quantityTitle).replace(/\n/g,"<br>")}</th></tr></thead>${menu}</table>`;
+      if(m.sections.length)html+=`<h2>${esc(m.menuTitle||"1. Меню")}</h2><table class="${m.buffet?"buffet-menu":""}"><colgroup><col style="width:77%"><col style="width:23%"></colgroup><thead><tr><th>Наименование блюда</th><th>${esc(m.quantityTitle).replace(/\n/g,"<br>")}</th></tr></thead>${menu}</table>`;
       if(m.extras.length)html+=`${m.sections.length?'<div class="estimate-break"></div>':""}<h2>${esc(m.extrasTitle||"2. Дополнительные услуги и напитки")}</h2><table><thead><tr><th>Наименование</th><th>Количество</th>${unitPrice?"<th>Цена, ₽</th>":""}${showAmounts?"<th>Стоимость, ₽</th>":""}</tr></thead>${extras}</table>`;
       html+=`<h2>Итоговая стоимость</h2>${totals}`;
       if(m.c?.dt)html+=`<p class="estimate-foot">Остаток к оплате до ${fmtD(minusDays(m.c.dt,num(DB.settings.payDays)||0))}.</p>`;
@@ -75,6 +76,7 @@
   }
   document.head.insertAdjacentHTML("beforeend",`<style>
   .estimate{font:11pt Arial,sans-serif;color:#17221e;line-height:1.3}.estimate h1{font:700 17pt Georgia,serif;margin:0 0 6mm}.estimate h2{font-size:12pt;margin:7mm 0 3mm}.estimate-head{display:flex;justify-content:space-between;align-items:flex-start;gap:10mm;border-bottom:2px solid #344f44;padding-bottom:3mm;margin-bottom:5mm}.estimate-head p{margin:0}.estimate-logo{font:bold italic 28pt Georgia,serif;color:#244d40;white-space:nowrap}.estimate-logo small{display:block;font:7pt Arial;letter-spacing:1px;text-align:center}.estimate-meta{display:flex;justify-content:space-between;gap:10mm;margin-bottom:3mm}.estimate-price{margin-bottom:5mm}.estimate table{width:100%;border-collapse:collapse;font-size:10pt;table-layout:fixed}.estimate th,.estimate td{border:1px solid #abb6af;padding:2mm 2.5mm;vertical-align:top;overflow-wrap:anywhere}.estimate thead th{background:#e7ebe9;font-weight:700;text-align:center}.estimate tr.section th{background:#edf0ee;text-align:left;font-weight:700}.estimate .qty{text-align:center;width:23%;white-space:nowrap}.estimate .amount{text-align:right;white-space:nowrap}.estimate .grand td{background:#e5ece7;font-weight:700;border-top:2px solid #647d6d}.estimate-totals td:first-child{width:72%}.estimate-private{font-weight:bold;color:#6b342a}.estimate-foot{font-size:9pt}.estimate tr{break-inside:avoid}.estimate tr.section{break-after:avoid}
+  .estimate .buffet-menu :is(td,th){padding:0.65mm 2mm;font-size:9pt;line-height:1.15}.estimate .buffet-menu tbody{break-inside:avoid}
   .estimate td.qty{display:table-cell!important}.estimate th{text-transform:none;letter-spacing:normal}
   @media print{@page{size:A4;margin:14mm}body>:not(#printArea):not(#waiterPrintArea){display:none!important}body:not(.print-waiters) #printArea{display:block!important;padding:0!important}.estimate{font-size:10pt}.estimate table{font-size:9.5pt;line-height:1.15}.estimate th,.estimate td{padding:1.1mm 2.3mm!important}.estimate h1{margin-bottom:3mm}.estimate h2{margin:5mm 0 3mm}.estimate thead{display:table-header-group}.estimate-break{break-before:page}.estimate *{-webkit-print-color-adjust:exact;print-color-adjust:exact}}
   </style>`);
@@ -98,7 +100,9 @@
         content.push({text:m.menuTitle||"1. Меню",bold:true,fontSize:12,margin:[0,0,0,8]});
         const body=[[pHead("Наименование блюда"),pHead(m.quantityTitle)]];
         m.sections.forEach(g=>{body.push(band(g.name,2));g.rows.forEach(r=>body.push([r.name,{text:r.qty,alignment:"center"}]));});
-        content.push(pdfTable(body,["*",110]));
+        const menuTable=pdfTable(body,["*",110]);
+        if(m.buffet){menuTable.fontSize=9.5;menuTable.layout.paddingTop=menuTable.layout.paddingBottom=()=>2.5;}
+        content.push(menuTable);
       }
       if(m.extras.length){
         content.push({text:m.extrasTitle||"2. Дополнительные услуги и напитки",bold:true,fontSize:12,pageBreak:m.sections.length?"before":undefined,margin:[0,0,0,12]});

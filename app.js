@@ -199,6 +199,7 @@ if (capped) why = "Норма по заменам выше разницы цен
 else why = "Норма: разница себестоимости ÷ фудкост пакета, округлено вверх до " + fm(R) + " ₽. Наценка пакета сохраняется.";
 }
 const batchMode = B.rows.some(r=>r.batch);
+if(!batchMode&&p?.id==="p-furshet-november"){rec=0;why="Цена фуршета за гостя фиксирована. Доплату можно указать вручную.";}
 if(batchMode){rec=0;why="Цена за гостя фиксирована. Основной заказ и дозаказ считаются по своим объёмам.";}
 const man = num(B.manual), use = batchMode ? 0 : fin(man) ? man : rec;
 const perGuest = fin(P) ? P + (fin(use) ? use : 0) : NaN;

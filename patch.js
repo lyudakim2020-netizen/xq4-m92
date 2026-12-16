@@ -382,6 +382,77 @@ try {
     localStorage.setItem("rizzw-marmite-added-20261113","1");
   }
 } catch(e) {}
+// 16.12. Один пакет на любое число гостей. Старые записи сохраняют свои строки.
+(function(){
+ const seed=window.RIZZW_SEED, p=seed.packages.find(x=>x.id==="p-furshet-november");
+ const original=p.lines;
+ const duplicate={"fn-order70-fruits":"d17","fn-order70-potatoes":"d2","fn-order70-vegetables":"d38"};
+ // Выход основного заказа из сметы на 150. Соусы в обоих документах указаны на те же 150.
+ const mainGrams={d17:75,d2:50,d38:50};
+ const canonical=id=>duplicate[id]||id;
+ function plain(r){
+   const {batch,batchLabel,servings,...values}=r;
+   return values;
+ }
+ function portion(line){
+   const l=plain(line);
+   if(l.pcs)return l;
+   const grams=original.filter(x=>canonical(x.dish)===l.dish).reduce((a,x)=>a+(mainGrams[x.dish]??x.g)*x.servings,0);
+   l.g=l.dish==="fn-order70-bbq"?2:Math.round(grams/220/5)*5;
+   return l;
+ }
+ p.lines=original.filter(l=>!duplicate[l.dish]).map(portion);
+ delete p.batchPlan;delete p.orderGuests;
+ p.name="Фуршет";
+ p.note="Порции указаны на одного гостя. Количество гостей определяет объём заказа и стоимость меню.";
+ const key="rizzw-banquet-calc-v1",flag="rizzw-unified-20261216";
+ function migrate(draft,fur){
+   if(!draft||(!fur&&draft.id&&draft.date&&draft.date<"2026-12-16")||(fur?draft.packageId:draft.pkg)!==p.id||!draft.rows?.some(r=>r.batch))return;
+   const rows=[],seen=new Set();
+   for(const r of draft.rows){
+     if(!r.batch){rows.push(r);continue;}
+     const id=canonical(r.dish);
+     if(seen.has(id))continue;
+     seen.add(id);
+     const group=draft.rows.filter(x=>x.batch&&canonical(x.dish)===id);
+     const line=p.lines.find(x=>x.dish===id);
+     if(!line){rows.push(plain(r));continue;}
+     const field=fur?"qty":line.pcs?"pcs":"g";
+     const active=group.filter(x=>!x.removed&&Number(x[field])>0);
+     const edited=active.find(x=>{
+       const old=original.find(l=>l.dish===x.dish);
+       return old&&Math.abs(x[field]-(old.pcs||old.g))>.005;
+     });
+     const row=plain(edited||active[0]||r);
+     row.dish=id;
+     row[field]=edited?edited[field]:line.pcs||line.g;
+     if(!fur){
+       row.base={dish:id,g:line.g,pcs:line.pcs};
+       row.removed=!active.length;
+     }else if(!active.length)continue;
+     rows.push(row);
+   }
+   draft.rows=rows;
+   if(!fur&&draft.manual==null)draft.manual=0;
+ }
+ try{
+   const state=JSON.parse(localStorage.getItem(key)||"null");
+   const saved=state?.db?.packages?.find(x=>x.id===p.id);
+   if(saved?.batchPlan){
+     Object.assign(saved,p,{price:saved.price||p.price});
+     delete saved.batchPlan;delete saved.orderGuests;
+   }
+   if(!localStorage.getItem(flag)){
+     const fur=JSON.parse(localStorage.getItem(key+"-fur")||"null");
+     if(state?.cur?.pkg===p.id||fur?.packageId===p.id)
+       localStorage.setItem(flag+"-backup",JSON.stringify({cur:state?.cur,fur}));
+     migrate(state?.cur,false);migrate(fur,true);
+     if(fur)localStorage.setItem(key+"-fur",JSON.stringify(fur));
+   }
+   if(state)localStorage.setItem(key,JSON.stringify(state));
+   localStorage.setItem(flag,"1");
+ }catch(e){console.warn("Фуршет: не удалось обновить черновик",e);}
+})();
 // цены пакетов, которые вы задали сами (вкладка «Пакеты»), не пропадают при обновлении калькулятора
 try {
   var _ov = JSON.parse(localStorage.getItem("rizzw-price-overrides") || "null");
