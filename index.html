@@ -265,9 +265,9 @@ body.locked .wrap,body.locked .mbar{display:none!important}
 <div class="big"><span class="lbl">Рекомендуемая доплата на гостя</span><span class="val" id="sRec">0 ₽</span><span class="sub" id="sRecTot"></span></div>
 <p class="why" id="sWhy"></p>
 <div class="blk int">
-<div class="kv sm"><span>Себестоимость пакета на гостя</span><span id="sC0"></span></div>
-<div class="kv sm"><span>Фудкост пакета</span><span id="sF"></span></div>
-<div class="kv sm"><span>Разница себестоимости на гостя</span><span id="sD"></span></div>
+<div class="kv sm"><span>Еда и напитки на гостя</span><span id="sC0"></span></div>
+<div class="kv sm"><span>Фудкост текущего меню</span><span id="sF"></span></div>
+<div class="kv sm"><span>Разница с исходным пакетом на гостя</span><span id="sD"></span></div>
 <div class="kv"><span>Минимум (ниже — убыток)</span><span id="sMin"></span></div>
 <div class="kv"><span>Норма (та же наценка)</span><span id="sNorm"></span></div>
 <div class="kv"><span>Потолок (разница пакетов)</span><span id="sCap"></span></div>
@@ -304,7 +304,7 @@ body.locked .wrap,body.locked .mbar{display:none!important}
 <div class="kv sm"><span>Посуда и аренда на гостя</span><span id="iSuppliesPer"></span></div>
 <div class="kv em"><span>Всего прямые затраты</span><span id="iDirectCost"></span></div>
 <div class="kv sm"><span>Прямые затраты на гостя</span><span id="iDirectPer"></span></div>
-<div class="kv"><span>Фудкост еды и напитков пакета</span><span id="iFc"></span></div>
+<div class="kv"><span>Фудкост текущего меню</span><span id="iFc"></span></div>
 <div class="kv"><span>Доля прямых затрат в выручке меню и пива</span><span id="iDirectShare"></span></div>
 <div class="kv"><span>Остаток от меню и пива после прямых затрат</span><span id="iGp"></span></div>
 <div class="kv sm"><span>на гостя</span><span id="iGpG"></span></div>
@@ -367,7 +367,7 @@ body.locked .wrap,body.locked .mbar{display:none!important}
 <h2>Сохранённые банкеты</h2>
 <p class="why">Банкеты хранятся в этом браузере. Чтобы перенести их на другой компьютер, нажмите «Резервная копия», а там — «Загрузить копию».</p>
 <div class="tw"><table style="min-width:640px">
-<thead><tr><th>Дата</th><th>Клиент</th><th>Пакет</th><th class="r">Гостей</th><th class="r">Итого, ₽</th><th class="r int">Фудкост</th><th></th></tr></thead>
+<thead><tr><th>Дата</th><th>Клиент</th><th>Пакет</th><th class="r">Гостей</th><th class="r">Итого, ₽</th><th class="r int">Доля прямых затрат</th><th></th></tr></thead>
 <tbody id="savedBody"></tbody></table></div>
 </div>
 </section>
@@ -381,7 +381,7 @@ body.locked .wrap,body.locked .mbar{display:none!important}
 <script src="data.js?v=20261214-olivier"></script>
 <script src="patch.js?v=20261216-grouped"></script>
 <script src="waiters.js?v=20261121-wrap-notes"></script>
-<script src="app.js?v=20261216-beer"></script>
-<script src="extra.js?v=20261216-beer"></script>
+<script src="app.js?v=20261216-livefc"></script>
+<script src="extra.js?v=20261216-livefc"></script>
 <script src="exports.js?v=20261216-beer"></script>
 </body></html>

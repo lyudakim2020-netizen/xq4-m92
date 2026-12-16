@@ -102,9 +102,9 @@ suppliesLines(B).forEach(r=>S.push([r.name, fm(r.qty)+" шт/гость × "+fm(
 if(marmiteCost(B)>0) S.push(["Аренда мармитов", "На всё мероприятие: "+fm(marmiteCost(B),2)+" ₽", c.G>0 ? r2(marmiteCost(B)/c.G) : "", "", "Расход"]);
 if(c.beer.qty > 0) S.push([BEER.name+" — себестоимость",fm(c.beer.qty)+" порц. × "+fm(BEER.costPerLitre*BEER.portionMl/1000)+" ₽",r2(c.beer.cost)], [BEER.name+" — выручка", "",r2(c.beer.revenue)], [BEER.name+" — остаток после себестоимости", "",r2(c.beer.revenue-c.beer.cost)]);
 S.push([]);
-[["Себестоимость пакета на гостя, ₽", r2(c.st.cost)], ["Фудкост пакета", pc1(c.F)], ["Разница себестоимости на гостя, ₽", r2(c.D)],
+[["Еда и напитки на гостя, ₽", c.G>0?r2(c.foodOnlyCost/c.G):""], ["Разница себестоимости на гостя, ₽", r2(c.D)],
 ["Минимум доплаты, ₽", r2(c.min)], ["Норма доплаты, ₽", r2(c.nrm)], ["Потолок доплаты, ₽", fin(c.cap) ? r2(c.cap) : "нет"], ["Рекомендуемая доплата, ₽", r2(c.rec)], ["Взяли доплату, ₽", r2(c.use)],
-["Еда и напитки на банкет, ₽", r2(c.foodOnlyCost)], ["Расходники / посуда на банкет, ₽", r2(c.suppliesTotal)], ["Всего прямые затраты, ₽", r2(c.foodCost)], ["Прямые затраты на гостя, ₽", c.G > 0 ? r2(c.foodCost/c.G) : ""], ["Фудкост еды и напитков", pc1(c.fcFood)], ["Доля прямых затрат в выручке меню и пива", pc1(c.fcB)], ["Остаток от меню и пива после прямых затрат, ₽", r2(c.gp)]].forEach(x => S.push(x));
+["Еда и напитки на банкет, ₽", r2(c.foodOnlyCost)], ["Расходники / посуда на банкет, ₽", r2(c.suppliesTotal)], ["Всего прямые затраты, ₽", r2(c.foodCost)], ["Прямые затраты на гостя, ₽", c.G > 0 ? r2(c.foodCost/c.G) : ""], ["Фудкост еды и напитков", foodPct(c.fcFood)], ["Доля прямых затрат в выручке меню и пива", pc1(c.fcB)], ["Остаток от меню и пива после прямых затрат, ₽", r2(c.gp)]].forEach(x => S.push(x));
 if (c.st.miss.length) S.push(["Нет себестоимости: " + c.st.miss.join(", ")]);
 XLSX.utils.book_append_sheet(wb, xSheet(S, [44, 44, 22, 18, 14]), "Себестоимость");
 XLSX.writeFile(wb, `Расчёт_для_нас_${fileSafe(B.client || "банкет")}_${B.date || today()}.xlsx`);
@@ -157,7 +157,7 @@ $("tab-saved").insertAdjacentHTML("afterend", `<section id="tab-fur" class="layo
 <aside class="col sticky" aria-live="polite">
 <div class="panel int">
 <h2>Цена фуршета (для нас)</h2>
-<div class="big"><span class="lbl">Цена на гостя при целевом фудкосте</span><span class="val" id="fTarget">—</span><span class="sub" id="fTargetTot"></span></div>
+<div class="big"><span class="lbl">Рекомендуемая цена с учётом посуды и мармитов</span><span class="val" id="fTarget">—</span><span class="sub" id="fTargetTot"></span></div>
 <div class="blk">
 <div class="kv sm"><span>Еда и напитки на гостя</span><span id="fFoodC"></span></div>
 <div class="kv sm"><span>Посуда и аренда на гостя</span><span id="fSuppliesC"></span></div>
@@ -182,7 +182,7 @@ $("tab-saved").insertAdjacentHTML("afterend", `<section id="tab-fur" class="layo
 </div>
 <label class="f" for="fBudget">Бюджет гостя на человека, если назвал<input id="fBudget" class="num" inputmode="decimal" placeholder="—"></label>
 <div id="fBudgetBox" class="blk" hidden>
-<div class="kv"><span>Можно потратить на продукты</span><span id="fMaxCost"></span></div>
+<div class="kv"><span>Лимит на продукты, посуду и мармиты</span><span id="fMaxCost"></span></div>
 <div class="kv"><span id="fLeftL">Осталось</span><span id="fLeft"></span></div>
 </div>
 <p class="note" id="fNote" hidden></p>
@@ -280,28 +280,28 @@ $("fBeerRevenue").textContent = rub(beer.revenue,2);
 $("fBeerRemainder").textContent = rub(beer.revenue-beer.cost,2);
 const target = C > 0 ? up(C / T) : NaN, floorP = C > 0 ? up(C / FL) : NaN, rec = fin(target) ? Math.max(target, M) : NaN;
 const own = num(FS.price), price = fin(own) ? own : rec;
-$("fFoodFc").textContent = price > 0 ? pct(foodPer/price) : "—";
+$("fFoodFc").textContent = price > 0 ? foodPct(foodPer/price) : "—";
 $("fDirectFc").textContent = price > 0 && G > 0 ? pct((C*G+beer.cost)/(price*G+beer.revenue)) : "—";
 $("fRemainder").textContent = G > 0 && fin(price) ? rub((price-C)*G+beer.revenue-beer.cost,2) : "—";
 $("fPrice").placeholder = fin(rec) ? fm(rec) : "";
 $("fTarget").textContent = rub(rec);
 $("fTargetTot").textContent = fin(rec) && G > 0 ? `× ${fm(G)} гостей = ${rub(rec * G)}` : "";
 $("fC").textContent = rub(C+(G>0 ? beer.cost/G : 0), 2);
-$("fFloorL").textContent = `Нижняя граница (фудкост ${fm(FL * 100)}%)`; $("fFloor").textContent = rub(floorP);
+$("fFloorL").textContent = `Нижняя граница с посудой и мармитами (доля ${fm(FL * 100)}%)`; $("fFloor").textContent = rub(floorP);
 $("fMinV").textContent = M > 0 ? rub(M) : "не задан";
 const bud = num(FS.budget);
 $("fBudgetBox").hidden = !(bud > 0);
 if (bud > 0) { const mx = bud * T, left = mx - C; $("fMaxCost").textContent = rub(mx, 2);
-$("fLeftL").textContent = left >= 0 ? "Осталось на продукты" : "Перерасход: убрать позиции"; $("fLeft").textContent = rub(Math.abs(left), 2);
+$("fLeftL").textContent = left >= 0 ? "Остаток лимита" : "Перерасход: убрать позиции"; $("fLeft").textContent = rub(Math.abs(left), 2);
 $("fLeft").style.color = left >= 0 ? "var(--accent)" : "var(--bad)"; }
 const n = $("fNote"), msgs = [];
 let cls = "ok";
 if (miss.length) { msgs.push(`Нет себестоимости: ${miss.join(", ")}. Цена посчитана без них.`); cls = "bad"; }
 if (fin(own) && C > 0) {
-const fc = C / own;
-if (own < floorP) { msgs.push(`При цене ${rub(own)} фудкост ${pct(fc)}, выше предела ${fm(FL * 100)}%. Такую цену согласовать с владелицей.`); cls = "bad"; }
-else if (own < target) { msgs.push(`Фудкост ${pct(fc)}: в пределах допустимого, но ниже цели ${fm(T * 100)}%.`); if (cls !== "bad") cls = "warn"; }
-else msgs.push(`Фудкост ${pct(fc)}: не выше цели.`);
+const fc = foodPer / own;
+if (fc > FL+1e-10) { msgs.push(`При цене ${rub(own)} фудкост ${foodPct(fc)}, выше предела ${fm(FL * 100)}%. Такую цену согласовать с владелицей.`); cls = "bad"; }
+else if (fc > T+1e-10) { msgs.push(`Фудкост ${foodPct(fc)}: в пределах допустимого, но выше цели ${fm(T * 100)}%.`); if (cls !== "bad") cls = "warn"; }
+else msgs.push(`Фудкост ${foodPct(fc)}: не выше цели.`);
 if (M > 0 && own < M) { msgs.push(`Цена ниже минимального чека ${rub(M)}.`); cls = "bad"; }
 }
 n.hidden = !msgs.length; n.className = "note " + cls; n.textContent = msgs.join(" ");
@@ -381,7 +381,7 @@ if (FS.suppliesOn) S.push(["Расходники / посуда", "Только 
 suppliesLines(FS).forEach(r=>S.push([r.name,"Только для нас",r.qty,"шт",r2(r.cost),r2(r.qty*r.cost)]));
 if(marmiteCost(FS)>0) S.push(["Аренда мармитов","На всё мероприятие: "+fm(marmiteCost(FS),2)+" ₽",1,"мероприятие",marmiteCost(FS),c.G>0?r2(marmiteCost(FS)/c.G):""]);
 if(c.beer.qty>0) S.push([BEER.name+" — себестоимость","Только для нас",c.beer.qty,"порц.",BEER.costPerLitre*BEER.portionMl/1000,r2(c.beer.cost)], [BEER.name+" — выручка","", "", "", "",r2(c.beer.revenue)], [BEER.name+" — остаток после себестоимости","", "", "", "",r2(c.beer.revenue-c.beer.cost)]);
-S.push([], ["Себестоимость набора на гостя, ₽", "", "", "", "", r2(c.C)], ["Цена на гостя, ₽", "", "", "", "", r2(c.price)], ["Фудкост", "", "", "", "", c.price > 0 ? pc1(c.C / c.price) : ""],
+S.push([], ["Себестоимость набора на гостя, ₽", "", "", "", "", r2(c.C)], ["Цена на гостя, ₽", "", "", "", "", r2(c.price)], ["Фудкост еды и напитков", "", "", "", "", c.price > 0 ? foodPct((c.C-suppliesCost(FS))/c.price) : ""],
 ["Целевая цена (фудкост " + fm(c.T * 100) + "%), ₽", "", "", "", "", r2(c.rec)], ["Нижняя граница (фудкост " + fm(c.FL * 100) + "%), ₽", "", "", "", "", r2(c.floorP)],
 ["Еда и напитки на мероприятие, ₽", "", "", "", "", c.G > 0 ? r2((c.C-suppliesCost(FS))*c.G) : ""], ["Расходники / посуда на мероприятие, ₽", "", "", "", "", c.G > 0 ? r2(suppliesCost(FS)*c.G) : ""], ["Всего прямые затраты на мероприятие, ₽", "", "", "", "", c.G > 0 ? r2(c.directCost) : ""], ["Фудкост еды и напитков", "", "", "", "", c.price > 0 ? pc1((c.C-suppliesCost(FS))/c.price) : ""], ["Остаток от меню и пива после прямых затрат, ₽", "", "", "", "", fin(c.directRevenue) && c.G > 0 ? r2(c.directRevenue-c.directCost) : ""]);
 if (c.miss.length) S.push(["Нет себестоимости: " + c.miss.join(", ")]);
@@ -432,7 +432,7 @@ $("fPrint").onclick = () => { $("printArea").innerHTML = `<pre style="font-famil
 <button type="button" class="ghost" id="${prefix}MarmiteAdd">Аренда мармитов — 13 000 ₽</button></div>
 <div class="kv"><span>Посуда и аренда на одного гостя</span><span id="${prefix}SuppliesPerGuest"></span></div>
 <div class="kv"><span>На всё мероприятие</span><span id="${prefix}SuppliesTotal"></span></div>
-<p class="small muted">Только для нас. Учитывается в себестоимости и фудкосте.</p>
+<p class="small muted">Только для нас. Входит в прямые затраты. Фудкост меню считается отдельно.</p>
 <button type="button" class="ghost" id="${prefix}SuppliesRemove">Убрать расход</button></div></div>`;
   }
   $("svcBody").closest(".panel").insertAdjacentHTML("beforebegin", panel("b"));

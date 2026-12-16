@@ -8,6 +8,7 @@ const num = v => { if (v === "" || v == null) return NaN; const n = parseFloat(S
 const fin = v => typeof v === "number" && isFinite(v);
 const fm = (v, d = 0) => fin(v) ? v.toLocaleString("ru-RU", {minimumFractionDigits: d, maximumFractionDigits: d}) : "—";
 const rub = (v, d = 0) => fin(v) ? fm(v, d) + " ₽" : "—";
+const foodPct = v => fin(v) ? fm(v * 100, 2) + "%" : "—";
 const pct = v => fin(v) ? fm(v * 100, 1) + "%" : "—";
 const sgn = (v, d = 2) => fin(v) ? (v > 0 ? "+" : v < 0 ? "−" : "") + fm(Math.abs(v), d) : "—";
 const norm = s => String(s || "").toLowerCase().replace(/[«»"“”„']/g, '"').replace(/ё/g, "е").replace(/\s+/g, " ").trim();
@@ -324,8 +325,8 @@ $("hdrSub").textContent = `Цены Айко на ${fmtD(parseD(DB.pricesDate))}
 $("sRec").textContent = rub(c.rec);
 $("sRecTot").textContent = fin(c.rec) && c.G > 0 ? `× ${fm(c.G)} гостей = ${rub(c.rec * c.G)}` : "";
 $("sWhy").textContent = c.why;
-$("sC0").previousElementSibling.textContent=c.batchMode?"Средняя себестоимость еды на участника":"Себестоимость пакета на гостя";
-$("sC0").textContent = rub(c.batchMode && c.G>0 ? c.foodOnlyCost/c.G : c.st.cost, 2); $("sF").textContent = pct(c.batchMode ? c.fcFood : c.F); $("sD").textContent = sgn(c.D) + " ₽";
+$("sC0").textContent = c.G>0 ? rub(c.foodOnlyCost/c.G,2) : "—";
+$("sF").textContent = foodPct(c.fcFood); $("sD").textContent = sgn(c.D) + " ₽";
 $("sMin").textContent = rub(c.min); $("sNorm").textContent = rub(c.nrm); $("sCap").textContent = fin(c.cap) ? rub(c.cap) : "нет (блюда не из дорогого пакета)";
 const mn = $("sManualNote");
 if (fin(c.man)) { mn.hidden = false;
@@ -349,9 +350,9 @@ const unifiedBuffet = B.pkg==="p-furshet-november"&&!c.batchMode;
 $("buffetCostRow").hidden=!unifiedBuffet;
 if(unifiedBuffet){
   $("buffetCost").textContent=c.G>0?rub(c.foodOnlyCost/c.G,2):"—";
-  $("sC0").previousElementSibling.textContent="Себестоимость исходного пакета на гостя";
+
 }
-$("iCost").textContent = rub(c.foodOnlyCost,2); $("iFc").textContent = pct(c.fcFood); $("iGp").textContent = rub(c.gp,2);
+$("iCost").textContent = rub(c.foodOnlyCost,2); $("iFc").textContent = foodPct(c.fcFood); $("iGp").textContent = rub(c.gp,2);
 $("iSupplies").textContent = rub(c.suppliesTotal,2);
 $("iMarmite").textContent = rub(marmiteCost(B),2);
 $("iBeerCost").textContent = rub(c.beer.cost,2);
