@@ -223,8 +223,14 @@ $("fPackage").innerHTML = '<option value="">Выбрать состав…</opti
 $("fClient").value = FS.client || ""; $("fDate").value = FS.date || ""; $("fGuests").value = fin(num(FS.guests)) ? FS.guests : "";
 $("fPrice").value = fin(num(FS.price)) ? FS.price : ""; $("fBudget").value = fin(num(FS.budget)) ? FS.budget : ""; $("fSvcOn").checked = !!FS.svcOn;
 ["furTarget", "furFloor", "furMin"].forEach(k => { const el = document.querySelector(`[data-fs="${k}"]`); el.value = fin(num(DB.settings[k])) && num(DB.settings[k]) > 0 ? DB.settings[k] : ""; });
+const sections=FS.packageId==="p-furshet-november"&&!FS.rows.some(r=>r.batch)
+  ?new Map(DB.packages.find(p=>p.id===FS.packageId)?.lines.map(l=>[l.dish,l.sec])||[]):null;
+let prevSection="";
 $("fBody").innerHTML = FS.rows.map((r, i) => { const d = dishById(r.dish);
-return `${r.batch && (i===0 || FS.rows[i-1].batch!==r.batch)?`<tr class="sec"><td colspan="5"><b data-fbatch-title="${r.batch}">${esc(menuBatchTitle(r))}</b> <label class="int">Готовим на <input type="number" min="0" step="1" data-fbatch="${r.batch}" value="${r.servings}" style="width:85px" aria-label="Количество гостей: ${esc(r.batchLabel)}"> гостей</label></td></tr>`:""}<tr data-f="${i}">
+const section=sections?(sections.get(r.dish)||"Дополнительно"):"";
+const header=section&&section!==prevSection?'<tr class="sec"><td colspan="5">'+esc(section)+'</td></tr>':"";
+prevSection=section;
+return header+`${r.batch && (i===0 || FS.rows[i-1].batch!==r.batch)?`<tr class="sec"><td colspan="5"><b data-fbatch-title="${r.batch}">${esc(menuBatchTitle(r))}</b> <label class="int">Готовим на <input type="number" min="0" step="1" data-fbatch="${r.batch}" value="${r.servings}" style="width:85px" aria-label="Количество гостей: ${esc(r.batchLabel)}"> гостей</label></td></tr>`:""}<tr data-f="${i}">
 <td><input class="dsel" list="dishList" data-k="dish" value="${esc(r.title)}" aria-label="Позиция" style="background:transparent;border-color:transparent;font-weight:500"><div class="aiko"><span data-o="chips"></span> <span class="int" data-o="aiko"></span></div></td>
 <td class="r"><div class="qty"><input class="num" data-k="qty" inputmode="decimal" value="${fin(num(r.qty)) ? (r.batch?Number(num(r.qty).toFixed(2)):r.qty) : ""}" aria-label="Количество на гостя"><span>${fUnit(d)}</span></div></td>
 <td class="r v" data-o="tot"></td>

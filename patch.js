@@ -387,22 +387,50 @@ try {
  const seed=window.RIZZW_SEED, p=seed.packages.find(x=>x.id==="p-furshet-november");
  const original=p.lines;
  const duplicate={"fn-order70-fruits":"d17","fn-order70-potatoes":"d2","fn-order70-vegetables":"d38"};
- // Выход основного заказа из сметы на 150. Соусы в обоих документах указаны на те же 150.
- const mainGrams={d17:75,d2:50,d38:50};
  const canonical=id=>duplicate[id]||id;
  function plain(r){
    const {batch,batchLabel,servings,...values}=r;
    return values;
  }
- function portion(line){
-   const l=plain(line);
-   if(l.pcs)return l;
-   if(l.sec==="Основное блюдо")return {...l,g:100};
-   const grams=original.filter(x=>canonical(x.dish)===l.dish).reduce((a,x)=>a+(mainGrams[x.dish]??x.g)*x.servings,0);
-   l.g=l.dish==="fn-order70-bbq"?2:Math.round(grams/220/5)*5;
+ // Нормы единого фуршета на гостя. Порядок одинаков в редакторах и документах.
+ const menu=[
+   ["Закуски",["d79","d81","fn-camembert-grape","d71","d72","d75","fn-shrimp-canape","d5","fn-order70-cheese"]],
+   ["Салаты",["d29","d9"]],
+   ["Основное блюдо",["d18","fn-turkey-sausages","fn-order70-pork","fn-order70-wings","fn-order70-meatballs"]],
+   ["Гарнир",["d38","d2"]],
+   ["Фрукты",["d17"]],
+   ["Напитки",["fn-lemon","fn-coffee","fn-tea","fn-water","fn-milk"]],
+   ["Дополнительно",["fn-ketchup","fn-cheese-sauce","fn-order70-bbq"]]
+ ];
+ const grams={d5:30,"fn-order70-cheese":30,d29:50,d9:50,d38:60,d2:60,d17:100,
+   "fn-milk":30,"fn-ketchup":30,"fn-cheese-sauce":30,"fn-order70-bbq":10};
+ p.lines=menu.flatMap(([sec,ids])=>ids.map(id=>{
+   const l=plain(original.find(x=>x.dish===id));
+   l.sec=sec;
+   if(!l.pcs)l.g=sec==="Основное блюдо"?100:grams[id];
    return l;
+ }));
+ const previous={d5:20,"fn-order70-cheese":25,d29:35,d9:35,d2:55,
+   "fn-milk":20,"fn-ketchup":20,"fn-cheese-sauce":20,"fn-order70-bbq":2};
+ function organize(rows,fur,update){
+   if(!rows||rows.some(r=>r.batch))return;
+   for(const r of rows){
+     const id=r.base?.dish||r.dish,line=p.lines.find(l=>l.dish===id);
+     if(!line||(!fur&&r.base===null))continue;
+     r.sec=line.sec;
+     if(!update||!previous[id])continue;
+     if(fur){if(r.qty===previous[id])r.qty=line.g;}
+     else if(r.base){
+       if(r.base.g===previous[id]){
+         if(r.dish===id&&r.g===r.base.g)r.g=line.g;
+         r.base.g=line.g;
+       }
+     }else if(r.g===previous[id])r.g=line.g;
+   }
+   const rank=r=>{const i=menu.findIndex(([sec])=>sec===r.sec);return i<0?menu.length:i;};
+   const order=r=>{const i=p.lines.findIndex(l=>l.dish===(r.base?.dish||r.dish));return i<0?p.lines.length:i;};
+   rows.sort((a,b)=>rank(a)-rank(b)||order(a)-order(b));
  }
- p.lines=original.filter(l=>!duplicate[l.dish]).map(portion);
  delete p.batchPlan;delete p.orderGuests;
  p.name="Фуршет";
  p.note="Порции указаны на одного гостя. Количество гостей определяет объём заказа и стоимость меню.";
@@ -468,7 +496,16 @@ try {
      migrate(state?.cur,false);migrate(fur,true);
      if(fur)localStorage.setItem(key+"-fur",JSON.stringify(fur));
    }
+   const grouped="rizzw-grouped-20261216",update=!localStorage.getItem(grouped);
+   organize(saved?.lines,false,update);
+   if(state?.cur?.pkg===p.id)organize(state.cur.rows,false,update&&!state.cur.id);
+   const buffet=JSON.parse(localStorage.getItem(key+"-fur")||"null");
+   if(buffet?.packageId===p.id){
+     organize(buffet.rows,true,update);
+     localStorage.setItem(key+"-fur",JSON.stringify(buffet));
+   }
    if(state)localStorage.setItem(key,JSON.stringify(state));
+   localStorage.setItem(grouped,"1");
    localStorage.setItem(flag,"1");
  }catch(e){console.warn("Фуршет: не удалось обновить черновик",e);}
 })();
