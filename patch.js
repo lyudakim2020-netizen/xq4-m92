@@ -397,6 +397,7 @@ try {
  function portion(line){
    const l=plain(line);
    if(l.pcs)return l;
+   if(l.sec==="Основное блюдо")return {...l,g:100};
    const grams=original.filter(x=>canonical(x.dish)===l.dish).reduce((a,x)=>a+(mainGrams[x.dish]??x.g)*x.servings,0);
    l.g=l.dish==="fn-order70-bbq"?2:Math.round(grams/220/5)*5;
    return l;
@@ -441,6 +442,24 @@ try {
    if(saved?.batchPlan){
      Object.assign(saved,p,{price:saved.price||p.price});
      delete saved.batchPlan;delete saved.orderGuests;
+   }
+   // Обновляем стандартные порции, не трогая ручные правки и сохранённые банкеты.
+   if(saved&&!saved.hot100){
+     const hot=p.lines.filter(l=>l.sec==="Основное блюдо");
+     for(const line of hot){
+       const old=saved.lines.find(l=>l.dish===line.dish);
+       if(!old||![45,70].includes(old.g))continue;
+       const draft=state.cur;
+       if(draft?.pkg===p.id&&!draft.id){
+         const r=draft.rows.find(r=>r.base?.dish===line.dish&&!r.batch);
+         if(r&&r.base.g===old.g){
+           if(r.dish===line.dish&&r.g===old.g)r.g=100;
+           r.base.g=100;
+         }
+       }
+       old.g=100;
+     }
+     saved.hot100=true;
    }
    if(!localStorage.getItem(flag)){
      const fur=JSON.parse(localStorage.getItem(key+"-fur")||"null");

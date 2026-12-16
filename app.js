@@ -343,6 +343,12 @@ $("lRest").textContent = dt ? `Остаток до ${fmtD(minusDays(dt, num(DB.s
 $("tRest").textContent = rub(c.total - c.pre);
 $("rowChg").hidden = !dt; if (dt) $("tChg").textContent = fmtD(minusWork(dt, num(DB.settings.changeDays) || 0));
 $("mRec").textContent = rub(fin(c.man) ? c.man : c.rec); $("mTot").textContent = rub(c.total);
+const unifiedBuffet = B.pkg==="p-furshet-november"&&!c.batchMode;
+$("buffetCostRow").hidden=!unifiedBuffet;
+if(unifiedBuffet){
+  $("buffetCost").textContent=c.G>0?rub(c.foodOnlyCost/c.G,2):"—";
+  $("sC0").previousElementSibling.textContent="Себестоимость исходного пакета на гостя";
+}
 $("iCost").textContent = rub(c.foodOnlyCost,2); $("iFc").textContent = pct(c.fcFood); $("iGp").textContent = rub(c.gp,2);
 $("iSupplies").textContent = rub(c.suppliesTotal,2);
 $("iMarmite").textContent = rub(marmiteCost(B),2);
