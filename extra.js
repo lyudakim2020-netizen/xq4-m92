@@ -395,7 +395,8 @@ $("fPrint").onclick = () => { $("printArea").innerHTML = `<pre style="font-famil
 /* Пиво продаётся отдельно от пакета и показывается в гостевой смете. */
 (function () {
   function panel(p) {return `<div class="panel" id="${p}BeerPanel"><h2>Пиво отдельно</h2>
-<p><b>${esc(BEER.name)}</b> · ${BEER.portionMl} мл · ${fm(BEER.price)} ₽ за порцию</p>
+<p><b>${esc(BEER.name)}</b> · ${BEER.portionMl} мл</p>
+<label class="f" for="${p}BeerPrice">Цена за порцию 500 мл, ₽<input id="${p}BeerPrice" class="num" type="number" min="0" step="0.01" inputmode="decimal"></label>
 <label class="f" for="${p}BeerQty">Количество порций на всё мероприятие<input id="${p}BeerQty" class="num" type="number" min="0" step="1" inputmode="numeric" placeholder="0"></label>
 <div class="row"><button type="button" class="ghost" id="${p}BeerEach">По одной порции на гостя</button><button type="button" class="ghost" id="${p}BeerRemove">Убрать пиво</button></div>
 <div class="kv"><span>Всего литров</span><span id="${p}BeerLitres"></span></div>
@@ -403,10 +404,13 @@ $("fPrint").onclick = () => { $("printArea").innerHTML = `<pre style="font-famil
 <p class="small int">Для нас: ${fm(BEER.costPerLitre)} ₽/л, ${fm(BEER.costPerLitre*BEER.portionMl/1000)} ₽ за порцию 500 мл.</p></div>`;}
   $("svcBody").closest(".panel").insertAdjacentHTML("beforebegin",panel("b"));
   $("tab-fur").querySelector(".col").insertAdjacentHTML("beforeend",panel("f"));
-  function render(p,state){const c=beerCalc(state),input=$(p+"BeerQty");if(document.activeElement!==input)input.value=c.qty||"";$(p+"BeerLitres").textContent=fm(c.litres,2)+" л";$(p+"BeerSale").textContent=rub(c.revenue,2);}
+  function render(p,state){const c=beerCalc(state),input=$(p+"BeerQty"),price=$(p+"BeerPrice");if(document.activeElement!==price)price.value=c.price;if(document.activeElement!==input)input.value=c.qty||"";$(p+"BeerLitres").textContent=fm(c.litres,2)+" л";$(p+"BeerSale").textContent=rub(c.revenue,2);}
   const prevB=recalc;recalc=function(){const c=prevB();render("b",B);return c;};
   const prevF=furCalc;furCalc=function(){const c=prevF();render("f",FS);return c;};
   ["b","f"].forEach(p=>{const state=()=>p==="b"?B:FS,update=()=>p==="b"?recalc():furCalc();
+    const price=$(p+"BeerPrice");
+    price.oninput=()=>{const v=num(price.value);state().beerPrice=fin(v)&&v>=0?Math.round(v*100)/100:null;update();};
+    price.onblur=()=>{price.value=beerCalc(state()).price;};
     $(p+"BeerQty").oninput=e=>{state().beerQty=e.target.value;update();};
     $(p+"BeerEach").onclick=()=>{state().beerQty=Math.max(0,num(state().guests)||0);update();};
     $(p+"BeerRemove").onclick=()=>{state().beerQty=0;update();};

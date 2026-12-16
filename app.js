@@ -134,13 +134,15 @@ return perGuest + (guests > 0 ? marmiteCost(state)/guests : 0);
 function marmiteCost(state) {
 return state && state.suppliesOn ? Math.max(0,num(state.marmiteRent)||0) : 0;
 }
-const BEER = {name:"Пиво Домодедовское",portionMl:500,price:400,costPerLitre:130};
+const BEER = {name:"Пиво Домодедовское",portionMl:500,price:450,costPerLitre:130};
 function beerCalc(state) {
 const qty = Math.max(0,num(state && state.beerQty)||0), litres = qty * BEER.portionMl / 1000;
-return {qty,litres,revenue:qty*BEER.price,cost:litres*BEER.costPerLitre};
+const entered=num(state?.beerPrice);
+const price=fin(entered)&&entered>=0?Math.round(entered*100)/100:state?.id?400:BEER.price;
+return {qty,litres,price,revenue:qty*price,cost:litres*BEER.costPerLitre};
 }
 function beerGuestLine(beer) {
-return `${BEER.name}, ${BEER.portionMl} мл: ${fm(beer.qty)} порц. × ${fm(BEER.price)} ₽ = ${rub(beer.revenue)}`;
+return `${BEER.name}, ${BEER.portionMl} мл: ${fm(beer.qty)} порц. × ${fm(beer.price,beer.price%1?2:0)} ₽ = ${rub(beer.revenue)}`;
 }
 function menuRowGuests(r, G) { return fin(num(r.servings)) ? Math.max(0,num(r.servings)) : G; }
 function menuBatchTitle(r) { return r.batch ? `${r.batchLabel} · ${fm(num(r.servings))} гостей` : ""; }
@@ -431,7 +433,7 @@ $("svcBody").addEventListener("click", e => { const b = e.target.closest('[data-
 $("addCustom").onclick = () => { B.custom.push({ name: "", price: "", qty: 1 }); renderSvc(); recalc(); };
 $("newBanq").onclick = () => { B = newBanquet(B.pkg); renderBanq(); toast("Новый банкет"); };
 $("saveBanq").onclick = () => {
-const c = calc(); if (!B.id) B.id = uid("b");
+const c = calc(); B.beerPrice=c.beer.price; if (!B.id) B.id = uid("b");
 const rec = Object.assign(clone(B), { savedAt: new Date().toISOString(), total: c.total, fc: c.fcB, pkgName: c.p ? c.p.name : "" });
 const i = DB.banquets.findIndex(x => x.id === B.id); if (i >= 0) DB.banquets[i] = rec; else DB.banquets.push(rec);
 if (ART && !readOnly) { saveNow(); publishAll("Банкет сохранён для всех"); } else { save(); toast("Банкет сохранён"); }
